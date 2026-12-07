@@ -203,3 +203,7 @@ TEST_RTMP_URL=rtmp://127.0.0.1/live/test cargo test streams -- --ignored --test-
 | `tools/rtmp_test_server.py` | 配信テスト用の簡易 RTMP サーバー |
 | `tools/ui_test.mjs` | 画面を自動操作して全体を確かめるテスト(Windows) |
 | `tools/ui_preview.mjs` | 画面だけをブラウザで開いて見た目を確かめる(録画などはにせの返事。`node tools/ui_preview.mjs`) |
+
+## ライセンス
+
+MIT License(`LICENSE`)。同梱するソフトのライセンスは `THIRD-PARTY-NOTICES.txt` にある。
