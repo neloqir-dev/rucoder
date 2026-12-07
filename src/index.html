@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rucoder</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand"><img src="brand.png" alt="" width="28" height="28" />Rucoder</span>
+      <nav class="tabs">
+        <button type="button" data-tab="record" aria-pressed="true">録画</button>
+        <button type="button" data-tab="edit" aria-pressed="false">編集</button>
+        <button type="button" data-tab="settings" aria-pressed="false">設定</button>
+      </nav>
+      <!-- ショートカットキーの一覧。中身は settings.js が入れる -->
+      <div class="keys" id="key-hints"></div>
+    </header>
+
+    <!-- ================= 録画 ================= -->
+    <main id="tab-record">
+      <div class="record-layout">
+        <section class="column grow">
+          <!-- 録画の設定。押すとパネルが開く。いまの値がボタンに出る -->
+          <div class="toolbar spec-bar">
+            <!-- 小さなボタン。押すと設定のパネルが開く -->
+            <div class="popover-anchor">
+              <button type="button" class="chip" id="capture-chip" data-label="撮るもの" aria-expanded="false"></button>
+              <div class="popover" id="capture-popover" hidden>
+                <h2>キャプチャ</h2>
+                <label class="switch-row">
+                  <span>音をキャプチャする<small>オフにすると、映像だけを撮ります</small></span>
+                  <input type="checkbox" id="capture-audio" />
+                </label>
+                <label class="switch-row">
+                  <span>マウスカーソルを映す</span>
+                  <input type="checkbox" id="show-cursor" />
+                </label>
+              </div>
+            </div>
+            <div class="popover-anchor">
+              <button type="button" class="chip" id="clip-chip" data-label="クリップの長さと画質" aria-expanded="false"></button>
+              <div class="popover wide" id="clip-popover" hidden>
+                <h2>クリップと録画の設定</h2>
+                <div class="grid-2">
+                  <label class="field">クリップの期間
+                    <select id="clip-seconds">
+                      <option value="15">直前 15 秒</option>
+                      <option value="30">直前 30 秒</option>
+                      <option value="60">直前 1 分</option>
+                      <option value="120">直前 2 分</option>
+                    </select>
+                  </label>
+                  <label class="field">画質
+                    <select id="clip-quality">
+                      <option value="high">高</option>
+                      <option value="mid">中</option>
+                      <option value="low">低</option>
+                    </select>
+                  </label>
+                  <label class="field">解像度
+                    <select id="clip-height">
+                      <option value="720">720p</option>
+                      <option value="1080">1080p</option>
+                      <option value="1440">1440p</option>
+                      <option value="0">画面と同じ</option>
+                    </select>
+                  </label>
+                  <label class="field">FPS(1 秒のコマ数)
+                    <select id="clip-fps">
+                      <option value="30">30</option>
+                      <option value="60">60</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="estimate" id="clip-estimate"></p>
+              </div>
+            </div>
+            <div class="popover-anchor">
+              <button type="button" class="chip" id="format-chip" data-label="保存する形式" aria-expanded="false"></button>
+              <div class="popover wide" id="format-popover" hidden>
+                <h2>保存する形式</h2>
+                <div class="segments" id="format-kind" role="group" aria-label="録るもの">
+                  <button type="button" data-value="video" aria-pressed="true">映像と音</button>
+                  <button type="button" data-value="audio" aria-pressed="false">音声だけ</button>
+                </div>
+                <div class="grid-2" id="video-format">
+                  <label class="field">ファイルの形式
+                    <select id="format-container">
+                      <option value="mp4">MP4(おすすめ)</option>
+                      <option value="mkv">MKV</option>
+                    </select>
+                  </label>
+                  <label class="field">圧縮の方式
+                    <select id="format-codec">
+                      <option value="h264">H.264(おすすめ)</option>
+                      <option value="h265">H.265(小さい)</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="field" id="audio-format-field">音声の形式
+                  <select id="audio-format">
+                    <option value="mp3">MP3(どこでも再生できる)</option>
+                    <option value="m4a">M4A(AAC、iPhone 向き)</option>
+                    <option value="opus">Opus(小さくて音がよい)</option>
+                    <option value="flac">FLAC(劣化なし、圧縮あり)</option>
+                    <option value="wav">WAV(劣化なし、大きい)</option>
+                  </select>
+                </label>
+                <p class="estimate" id="format-note"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 収録の台: 録る範囲、プレビュー、録画ボタンをひとまとまりにする。録画中は赤い枠が点く -->
+          <div class="deck" id="record-deck">
+            <div class="toolbar deck-bar">
+              <div class="segments" id="target" role="group" aria-label="録画する範囲">
+                            <button type="button" data-value="screen" aria-pressed="true">画面全体</button>
+                            <button type="button" data-value="window" aria-pressed="false">ウィンドウ</button>
+                            <button type="button" data-value="region" aria-pressed="false">範囲をドラッグ</button>
+                          </div>
+                          <select id="window-select" aria-label="録画するウィンドウ" hidden></select>
+                          <!-- モニターが 2 台以上あるときだけ出す -->
+                          <select id="monitor-select" aria-label="録画するモニター" hidden></select>
+            </div>
+
+            <!-- プレビュー。範囲の枠(region)とワイプ(pip)をマウスで動かせる -->
+            <div class="stage" id="stage">
+              <img id="preview-img" alt="" draggable="false" />
+              <p class="stage-note" id="stage-note">プレビューを準備しています…</p>
+              <div class="shade" id="shade" hidden></div>
+              <div class="frame" id="frame">
+                <span class="frame-size" id="frame-size" hidden></span>
+                <div class="pip" id="pip" hidden>
+                  <span>ワイプ</span>
+                  <span class="handle pip-handle" id="pip-handle"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="toggle" class="record-button" type="button">録画する</button>
+              <span id="timer">00:00:00</span>
+              <button id="clip" class="clip-button" type="button">クリップ</button>
+            </div>
+            <div class="deck-foot">
+              <p id="status" class="status" role="status">待機中</p>
+              <span class="disk" id="disk-space"></span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="column side panel">
+          <section class="pane" id="sources-card">
+                      <div class="card-head">
+                        <h2>撮る音</h2>
+                        <span class="note">右クリックで、どのアプリかを選べます</span>
+                      </div>
+                      <div id="sources"></div>
+                      <button type="button" class="dashed" id="add-source">音源を足す(ブラウザ、音楽アプリなど)</button>
+                    </section>
+
+          <section class="pane" id="output-card">
+                      <h2>出力</h2>
+                      <p class="note" id="output-note" hidden>音声だけを録るときは、ファイルに保存します。リプレイ、ワイプ、配信は使いません。</p>
+                      <label class="switch-row">
+                        <span>ファイルに保存<small>ビデオ フォルダ</small></span>
+                        <input type="checkbox" id="save-file" />
+                      </label>
+                      <label class="switch-row" data-feature="replay">
+                        <span>リプレイ(直前を保存)<small id="replay-sub"></small></span>
+                        <input type="checkbox" id="replay" />
+                      </label>
+                      <label class="switch-row" data-feature="camera">
+                        <span>ワイプ(カメラ)<small>プレビューの中でドラッグして動かせます</small></span>
+                        <select id="camera" aria-label="ワイプに使うカメラ">
+                          <option value="off">なし</option>
+                          <option value="test">テスト映像</option>
+                        </select>
+                      </label>
+                      <div data-feature="streaming" class="stack">
+                        <label class="switch-row">
+                          <span>配信する(RTMP)<small>YouTube Live、Twitch など</small></span>
+                          <input type="checkbox" id="streaming" />
+                        </label>
+                        <label class="field">配信先のサーバー URL
+                          <input type="url" id="rtmp-server" placeholder="rtmp://a.rtmp.youtube.com/live2" />
+                        </label>
+                        <label class="field">ストリームキー
+                          <input type="password" id="rtmp-key" autocomplete="off" />
+                        </label>
+                      </div>
+                    </section>
+        </aside>
+      </div>
+
+      <section class="library" aria-label="録画された一覧">
+        <div class="card-head">
+          <h2>録画された一覧</h2>
+          <span class="note">動画は選ぶと編集画面で開き、音声はその場で再生します</span>
+        </div>
+        <div class="gallery" id="gallery"></div>
+      </section>
+    </main>
+
+    <!-- ================= 編集 ================= -->
+    <main id="tab-edit" hidden>
+      <div class="edit-top">
+        <section class="column grow">
+          <!-- 編集の台: 動画と、その下のタイムライン(使う範囲、音ごとの調整)をひとまとまりにする -->
+          <div class="deck">
+            <div class="deck-bar">
+              <select id="edit-file" aria-label="編集する動画"></select>
+            </div>
+            <video id="preview" controls preload="metadata" crossorigin="anonymous"></video>
+
+            <section class="timeline" aria-label="タイムライン">
+                    <div class="card-head">
+                      <h2>使う範囲と、音ごとの調整</h2>
+                      <span class="range-text" id="range-text"></span>
+                    </div>
+
+                    <div class="lane">
+                      <span class="lane-head strong">映像</span>
+                      <!-- 映像のゲージ。コマの並びの上に、使う範囲の枠と、つまみ 2 つ、再生位置の線を重ねる -->
+                      <div class="lane-body film" id="film">
+                        <div class="film-frames" id="film-frames"></div>
+                        <div class="film-dim" id="dim-left"></div>
+                        <div class="film-dim" id="dim-right"></div>
+                        <div class="film-range" id="film-range"></div>
+                        <button type="button" class="range-handle" id="handle-start" aria-label="開始位置を動かす"><span></span></button>
+                        <button type="button" class="range-handle" id="handle-end" aria-label="終了位置を動かす"><span></span></button>
+                        <div class="playhead" id="playhead"></div>
+                      </div>
+                    </div>
+
+                    <!-- 音源の一覧。3 つ分の高さで、増えた分は下にスクロールすると出てくる -->
+                    <div class="tracks" id="tracks"></div>
+
+                    <div class="ruler" id="ruler"></div>
+                    <p class="note" id="tracks-note"></p>
+                  </section>
+          </div>
+        </section>
+
+        <aside class="side panel" id="export-card">
+                  <div class="stack" data-feature="sizeLimit">
+                    <h2>どの大きさで書き出す?</h2>
+                    <div class="segments" id="size-limit" role="group" aria-label="ファイルサイズの上限">
+                      <button type="button" data-value="10">10 MB</button>
+                      <button type="button" data-value="20">20 MB</button>
+                      <button type="button" data-value="50">50 MB</button>
+                      <button type="button" data-value="0">元のまま</button>
+                    </div>
+                    <label class="inline-field">自分で決める
+                      <input type="number" id="size-custom" min="1" step="1" /> MB まで
+                    </label>
+                    <p class="note" id="size-note"></p>
+                    <hr />
+                  </div>
+                  <div class="stack" data-feature="discord">
+                    <h2>Discord に送る</h2>
+                    <label class="field">ひとこと
+                      <input type="text" id="discord-message" placeholder="クリップと一緒に投稿する文章" />
+                    </label>
+                    <button id="export-send" class="primary" type="button">書き出して Discord に送る</button>
+                  </div>
+                  <button id="export-save" class="secondary" type="button">ファイルに保存するだけ</button>
+                  <progress id="edit-progress" max="1" value="0" hidden></progress>
+                  <p id="edit-status" class="status" role="status">動画を選んでください</p>
+                </aside>
+      </div>
+    </main>
+
+    <!-- ================= 設定 ================= -->
+    <main id="tab-settings" hidden>
+      <div class="settings-layout">
+        <!-- 左の目次。押すと、その項目まで動く -->
+        <nav class="settings-nav" aria-label="設定の項目">
+          <a href="#set-record">録画</a>
+          <a href="#set-encode">圧縮</a>
+          <a href="#set-clip">クリップ</a>
+          <a href="#set-camera">カメラと配信</a>
+          <a href="#set-share">編集と共有</a>
+          <a href="#set-tray">常駐</a>
+          <a href="#set-keys">ショートカットキー</a>
+        </nav>
+
+        <div class="settings-body">
+          <div class="settings-head">
+            <h1>設定</h1>
+            <span class="note">使わない機能はオフにすると、録画や編集の画面から消えます。</span>
+          </div>
+
+          <section class="group" id="set-record">
+            <h2>録画</h2>
+            <div class="rows">
+              <label class="switch-row"><span>プレビューを表示する<small>録画する範囲を見ながら決められます</small></span><input type="checkbox" data-setting="preview" /></label>
+              <label class="switch-row"><span>音源ごとに分けて保存する<small>あとで音ごとに音量を変えられます</small></span><input type="checkbox" data-setting="separateTracks" /></label>
+              <label class="switch-row"><span>画面に通知を出す<small>録画の開始や保存を知らせます。録画には映りません</small></span><input type="checkbox" data-setting="overlay" /></label>
+              <div class="stack sub-rows" data-feature="overlay">
+                <div class="grid-3">
+                  <label class="field">通知を出す位置
+                    <select id="overlay-corner">
+                      <option value="top-right">右上</option>
+                      <option value="top-left">左上</option>
+                      <option value="bottom-right">右下</option>
+                      <option value="bottom-left">左下</option>
+                    </select>
+                  </label>
+                  <label class="field">出しておく時間
+                    <select id="overlay-seconds">
+                      <option value="2">2 秒</option>
+                      <option value="3">3 秒</option>
+                      <option value="5">5 秒</option>
+                      <option value="8">8 秒</option>
+                    </select>
+                  </label>
+                  <label class="field">通知を出すモニター
+                    <select id="overlay-monitor">
+                      <option value="primary">メインのモニター</option>
+                      <option value="recorded">録画しているモニター</option>
+                    </select>
+                  </label>
+                </div>
+                <button type="button" class="small" id="overlay-test">試しに出す</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" id="set-encode">
+            <h2>圧縮(エンコード)</h2>
+            <div class="rows">
+              <div class="stack">
+                <label class="field">圧縮に使うもの(録画、クリップ、書き出しのすべて)
+                  <select id="encoder">
+                    <option value="auto">自動(GPU、Windows 標準、CPU の順に試す)</option>
+                    <option value="gpu">GPU(グラフィックボード)</option>
+                    <option value="os">Windows 標準(Media Foundation)</option>
+                    <option value="cpu">CPU(どの PC でも動くが重い)</option>
+                  </select>
+                </label>
+                <p class="estimate" id="encoder-note"></p>
+                <p class="note">GPU で圧縮すると、ゲーム中でも CPU の負担がほとんど増えません。編集画面で動画を読むときも、GPU が使えれば GPU を使います。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" id="set-clip">
+            <h2>クリップ</h2>
+            <div class="rows">
+              <label class="switch-row"><span>リプレイ(直前を保存)を使う<small>クリップ保存キーでいつでも保存できます</small></span><input type="checkbox" data-setting="replay" /></label>
+              <label class="switch-row"><span>開いたらリプレイ待機を始める<small>起動した時点でクリップできます</small></span><input type="checkbox" data-setting="autoReplay" /></label>
+            </div>
+          </section>
+
+          <section class="group" id="set-camera">
+            <h2>カメラと配信</h2>
+            <div class="rows">
+              <label class="switch-row"><span>ワイプ(カメラ)を使う<small>録画画面でドラッグして位置を決めます</small></span><input type="checkbox" data-setting="camera" /></label>
+              <label class="switch-row"><span>配信(RTMP)を使う<small>録画画面に配信先の欄を出します</small></span><input type="checkbox" data-setting="streaming" /></label>
+            </div>
+          </section>
+
+          <section class="group" id="set-share">
+            <h2>編集と共有</h2>
+            <div class="rows">
+              <label class="switch-row"><span>容量の上限を使う<small>指定した大きさに収まるよう画質を調整します</small></span><input type="checkbox" data-setting="sizeLimit" /></label>
+              <label class="switch-row"><span>Discord に送る<small>編集画面に送信ボタンを出します</small></span><input type="checkbox" data-setting="discord" /></label>
+              <div class="stack">
+                <label class="field">Discord のウェブフック URL
+                  <input type="password" id="webhook" autocomplete="off" placeholder="https://discord.com/api/webhooks/…" />
+                </label>
+                <p class="note">Discord のチャンネル設定 → 連携サービス → ウェブフック で作った URL を貼ります。この PC の中だけに保存します。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" id="set-tray">
+            <h2>常駐</h2>
+            <div class="rows">
+              <label class="switch-row"><span>PC の起動時に自動で開く<small>ウィンドウは出さずに始まります</small></span><input type="checkbox" id="autostart" /></label>
+              <p class="note">ウィンドウを閉じても、通知領域(タスクバーの右下)で動き続けます。終了するときは、そこのアイコンを右クリックします。</p>
+            </div>
+          </section>
+
+          <section class="group" id="set-keys">
+            <h2>ショートカットキー</h2>
+            <div class="rows">
+              <div class="key-row"><span>録画を始める</span><input type="text" data-key="start" aria-label="録画を始めるキー" readonly /><button type="button" class="small" data-key-change="start">変更</button></div>
+              <div class="key-row"><span>録画を止めて保存</span><input type="text" data-key="stop" aria-label="録画を止めて保存するキー" readonly /><button type="button" class="small" data-key-change="stop">変更</button></div>
+              <div class="key-row"><span>クリップ保存</span><input type="text" data-key="clip" aria-label="クリップを保存するキー" readonly /><button type="button" class="small" data-key-change="clip">変更</button></div>
+              <p class="note">「変更」を押してから、使いたいキーを押します。Esc でやめます。</p>
+            </div>
+          </section>
+
+          <p id="settings-status" class="status" role="status"></p>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右クリックで出すメニュー。中身は必要なときに作る -->
+    <div class="menu" id="menu" role="menu" hidden></div>
+
+    <script src="state.js"></script>
+    <script src="record.js"></script>
+    <script src="edit.js"></script>
+    <script src="settings.js"></script>
+  </body>
+</html>

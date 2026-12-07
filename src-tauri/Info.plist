@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- macOS 用: カメラとマイクを使う理由。許可ダイアログに表示される。 -->
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>録画にカメラの映像を重ねるために使います。</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>録画にマイクの音声を入れるために使います。</string>
+</dict>
+</plist>

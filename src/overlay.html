@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rucoder overlay</title>
+    <!--
+      画面の隅に数秒だけ出る通知(オーバーレイ)。位置と時間は設定画面で変えられる。
+      ゲームなど、ほかのアプリを操作している最中でも見えるように、いちばん手前に出す別のウィンドウ。
+      このウィンドウは「録画に映さない」設定にしてあるので、録画やクリップには入らない(main.rs)。
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", sans-serif;
+      }
+      body {
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-start;
+      }
+      /* 左の隅に出すときは、左に寄せる */
+      body.left {
+        justify-content: flex-start;
+      }
+      body.left #toast {
+        transform: translateX(-16px);
+      }
+      body.left #toast.shown {
+        transform: none;
+      }
+      #toast {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        max-width: calc(100% - 8px);
+        box-sizing: border-box;
+        margin: 4px;
+        padding: 11px 16px 11px 14px;
+        border-radius: 10px;
+        /* アプリの「台」と同じ暗い色 */
+        background: rgba(22, 26, 33, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f5f7fb;
+        opacity: 0;
+        transform: translateX(16px);
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      #toast.shown {
+        opacity: 1;
+        transform: none;
+      }
+      #dot {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #6f9bff;
+      }
+      #toast[data-kind="start"] #dot {
+        background: #ff4d67;
+      }
+      #toast[data-kind="save"] #dot,
+      #toast[data-kind="clip"] #dot {
+        background: #3ecf8e;
+      }
+      #toast[data-kind="error"] #dot {
+        background: #ffb020;
+      }
+      #text {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #name {
+        flex: none;
+        font-size: 12px;
+        color: #9aa4b2;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #toast {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="toast" role="status">
+      <span id="dot"></span>
+      <span id="text"></span>
+      <span id="name">Rucoder</span>
+    </div>
+    <script>
+      const toast = document.querySelector("#toast");
+      let timer = null;
+      // Rust 側から「これを表示して」という知らせが届く
+      window.__TAURI__.event.listen("overlay", (event) => {
+        document.querySelector("#text").textContent = event.payload.text;
+        toast.dataset.kind = event.payload.kind;
+        document.body.classList.toggle("left", event.payload.align === "left");
+        toast.classList.add("shown");
+        // 指定の時間(ms)がたったら薄くして消す(ウィンドウ自体は、そのあと Rust 側が隠す)
+        clearTimeout(timer);
+        timer = setTimeout(() => toast.classList.remove("shown"), event.payload.ms ?? 3000);
+      });
+    </script>
+  </body>
+</html>

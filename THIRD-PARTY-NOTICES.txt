@@ -1,0 +1,56 @@
+Rucoder - third-party software notices
+======================================
+
+Rucoder is distributed together with the following third-party software.
+These components are loaded as separate DLL files, so you can replace them
+with your own builds.
+
+GStreamer (core, base/good/bad plugins, gst-libav)
+  https://gstreamer.freedesktop.org/
+  License: GNU Lesser General Public License, version 2.1 or later (LGPL-2.1+)
+  Source code: https://gitlab.freedesktop.org/gstreamer/gstreamer
+  Files: gst*.dll, gstreamer/plugins/*.dll, gst-plugin-scanner.exe
+
+GLib, GObject, GIO, GModule and related libraries
+  https://gitlab.gnome.org/GNOME/glib
+  License: LGPL-2.1+
+
+FFmpeg (libavcodec, libavformat, libavutil, libavfilter, libswresample), used through gst-libav
+  https://ffmpeg.org/
+  License: LGPL-2.1+ (as built by the GStreamer project)
+
+OpenH264
+  https://github.com/cisco/openh264
+  License: BSD 2-Clause
+
+LAME (MP3 encoder, gstlame.dll and libmp3lame)
+  https://lame.sourceforge.io/
+  License: LGPL-2.0+
+
+libFLAC (FLAC encoder), libopus (Opus encoder), libogg (Ogg container)
+  https://xiph.org/
+  License: BSD 3-Clause
+
+OpenSSL, used by glib-networking for encrypted connections
+  https://www.openssl.org/
+  License: Apache License 2.0
+
+Other libraries shipped with the official GStreamer binaries (for example
+libjpeg-turbo, Opus, Orc, zlib, libffi, PCRE2, libintl) keep their own
+licenses. See the GStreamer project for the full list:
+  https://gstreamer.freedesktop.org/documentation/licensing.html
+
+Microsoft Visual C++ runtime (vcruntime140.dll, msvcp140.dll)
+  Redistributed under the Microsoft Visual Studio redistribution terms.
+
+Tauri, WebView2 loader and the Rust crates used by Rucoder
+  License: MIT and/or Apache License 2.0
+  https://tauri.app/
+
+The LGPL text is available at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+Rucoder does not ship the x264 or x265 encoders (GPL). Video is encoded with
+the GPU encoder, the Windows Media Foundation encoder, or OpenH264.
+
+H.264, H.265 (HEVC) and AAC are covered by patents in some countries. Check the licensing
+requirements that apply to you before distributing or selling this software.
